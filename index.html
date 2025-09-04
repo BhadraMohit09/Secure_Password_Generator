@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Password Generator</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2338bdf8'%3E%3Cpath d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1f2937, #111827);
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+            font-size: calc(14px + 0.5vw);
+            margin: 0;
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #password-display {
+            font-family: 'Roboto Mono', monospace;
+            font-size: calc(14px + 0.5vw);
+            transition: box-shadow 0.3s ease-in-out;
+        }
+
+        #password-display:focus, #password-display.active {
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.7), 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+
+        /* Loader Styles */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, #1f2937, #111827);
+            z-index: 50;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        #loader-text span {
+            display: inline-block;
+            transition: all 0.4s ease-in-out;
+            opacity: 0;
+            transform: translateY(-20px);
+            animation: fade-in-glow 1.2s forwards;
+            color: #38bdf8;
+            text-shadow: 0 0 5px rgba(56, 189, 248, 0.5);
+        }
+
+        @keyframes fade-in-glow {
+            0% { opacity: 0; transform: translateY(-20px); }
+            50% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        #loader-dots {
+            font-family: 'Roboto Mono', monospace;
+            display: inline-block;
+            width: 1.5rem;
+            text-align: left;
+            overflow: hidden;
+            color: #38bdf8;
+            text-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+            animation: typing 1.2s steps(4) infinite, glow-pulse 1.5s infinite;
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 1.5rem; }
+        }
+
+        @keyframes glow-pulse {
+            0% { text-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
+            50% { text-shadow: 0 0 12px rgba(56, 189, 248, 1); }
+            100% { text-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
+        }
+
+        /* Particle Animation for Loading Screen */
+        .particle {
+            position: absolute;
+            background: rgba(56, 189, 248, 0.7);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            animation: particle-float 3s infinite ease-in-out;
+        }
+
+        @keyframes particle-float {
+            0% { transform: translateY(0); opacity: 0.8; }
+            50% { transform: translateY(-20px); opacity: 0.3; }
+            100% { transform: translateY(0); opacity: 0.8; }
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .checkbox-container input {
+            appearance: none;
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 2px solid #6b7280;
+            border-radius: 0.25rem;
+            margin-right: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .checkbox-container input:checked {
+            background-color: #38bdf8;
+            border-color: #38bdf8;
+        }
+
+        .checkbox-container input:checked::after {
+            content: '\2713';
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        .strength-bar {
+            height: 8px;
+            border-radius: 9999px;
+            transition: all 0.4s ease-in-out;
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+        }
+
+        #app-container {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+            transition: box-shadow 0.3s ease-in-out;
+        }
+
+        #app-container:hover {
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+        }
+
+        #generate-btn, #copy-btn {
+            transition: all 0.3s ease-in-out;
+        }
+
+        #generate-btn:hover, #copy-btn:hover {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.7);
+        }
+
+        #generate-btn:active, #copy-btn:active {
+            box-shadow: 0 0 20px rgba(56, 189, 248, 1);
+        }
+
+        /* Mobile-specific adjustments */
+        @media (max-width: 640px) {
+            #app-container {
+                padding: 0.75rem;
+                max-width: 100%;
+                margin: 0.5rem;
+            }
+            h1 {
+                font-size: calc(18px + 1.5vw);
+            }
+            #password-display {
+                font-size: calc(12px + 0.8vw);
+                padding: 0.5rem;
+            }
+            button {
+                padding: 0.5rem;
+                font-size: calc(12px + 0.5vw);
+            }
+            .checkbox-container {
+                font-size: calc(12px + 0.5vw);
+            }
+            #generate-btn {
+                padding: 0.75rem;
+            }
+            #loader-text {
+                font-size: calc(14px + 1vw);
+            }
+            #message-box {
+                font-size: calc(12px + 0.5vw);
+                padding: 0.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex items-center justify-center min-h-screen p-2">
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900 z-50 transition-opacity duration-500">
+        <div id="loader-text" class="text-base sm:text-xl font-extrabold text-white mb-2 text-center">
+            <span>G</span><span>e</span><span>n</span><span>e</span><span>r</span><span>a</span><span>t</span><span>i</span><span>n</span><span>g</span><span>&nbsp;</span><span>s</span><span>e</span><span>c</span><span>u</span><span>r</span><span>e</span><span>&nbsp;</span><span>k</span><span>e</span><span>y</span>
+        </div>
+        <p class="text-base sm:text-lg mt-4 animate-pulse text-center">
+            Please wait<span id="loader-dots">...</span>
+        </p>
+        <!-- Particle Elements -->
+        <div class="particle" style="width: 8px; height: 8px; top: 30%; left: 20%; animation-delay: 0s;"></div>
+        <div class="particle" style="width: 6px; height: 6px; top: 40%; left: 70%; animation-delay: 0.5s;"></div>
+        <div class="particle" style="width: 10px; height: 10px; top: 60%; left: 30%; animation-delay: 1s;"></div>
+        <div class="particle" style="width: 7px; height: 7px; top: 50%; left: 50%; animation-delay: 1.5s;"></div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="hidden w-full max-w-full sm:max-w-md p-3 sm:p-4 bg-gray-800 rounded-xl shadow-2xl space-y-4 box-border">
+        <!-- Title and Subtitle -->
+        <div class="text-center">
+            <h1 class="text-lg sm:text-xl font-extrabold text-white mb-1">Password Generator</h1>
+            <p class="text-xs sm:text-sm text-gray-400">Create a strong, secure password instantly.</p>
+        </div>
+
+        <!-- Password Display Area -->
+        <div class="space-y-2">
+            <div class="flex items-center space-x-2">
+                <input type="text" id="password-display" readonly class="flex-grow bg-gray-700 text-white rounded-lg px-2 py-2 text-sm sm:text-base font-mono tracking-wide focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all duration-200" placeholder="Your password will appear here">
+                <button id="copy-btn" class="bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white font-bold py-2 px-2 rounded-lg shadow-md hover:shadow-xl transition-all duration-200 transform hover:scale-105">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:h-5 sm:w-5 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v6m0-6h8m-8 0a2 2 0 012-2h4a2 2 0 012 2v4a2 2 0 01-2 2h-4a2 2 0 01-2-2v-4zM16 7V5c0-1.105-.895-2-2-2h-4c-1.105 0-2 .895-2 2v2M9 13v6c0 1.105.895 2 2 2h4c1.105 0 2-.895 2-2v-6" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Password Strength Indicator -->
+            <div class="h-2 w-full bg-gray-700 rounded-full overflow-hidden">
+                <div id="strength-bar" class="strength-bar w-0"></div>
+            </div>
+        </div>
+        
+        <!-- Password Length Control -->
+        <div class="space-y-2">
+            <div class="flex items-center justify-between">
+                <label for="length-slider" class="text-gray-300 text-xs sm:text-sm">Password Length</label>
+                <span id="length-value" class="text-sky-400 font-bold text-sm sm:text-base">12</span>
+            </div>
+            <input type="range" id="length-slider" min="6" max="32" value="12" class="w-full h-3 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-sky-500">
+        </div>
+
+        <!-- Checkbox Options -->
+        <div class="grid grid-cols-1 gap-y-2 text-gray-300">
+            <label class="checkbox-container">
+                <input type="checkbox" id="uppercase-check" checked>
+                Uppercase Letters
+            </label>
+            <label class="checkbox-container">
+                <input type="checkbox" id="lowercase-check" checked>
+                Lowercase Letters
+            </label>
+            <label class="checkbox-container">
+                <input type="checkbox" id="numbers-check" checked>
+                Numbers
+            </label>
+            <label class="checkbox-container">
+                <input type="checkbox" id="symbols-check" checked>
+                Symbols
+            </label>
+            <label class="checkbox-container">
+                <input type="checkbox" id="exclude-similar-check">
+                Exclude Similar Characters
+            </label>
+            <label class="checkbox-container">
+                <input type="checkbox" id="exclude-ambiguous-check">
+                Exclude Ambiguous Characters
+            </label>
+            <label class="checkbox-container">
+                <input type="checkbox" id="require-each-check" checked>
+                Require at least one of each selected type
+            </label>
+        </div>
+
+        <!-- Generate Button -->
+        <button id="generate-btn" class="w-full bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 active:from-sky-700 active:to-cyan-700 text-white font-bold py-2 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-[1.02]">
+            Generate Password
+        </button>
+
+        <!-- Footer -->
+        <footer class="mt-3 pt-3 border-t border-gray-700 text-center text-gray-500 text-xs flex items-center justify-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 sm:h-4 sm:w-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14H8v-2h5v2zm3-4H8V8h8v4z" />
+            </svg>
+            <span class="font-bold">Formulated under MBTech</span>
+        </footer>
+
+        <!-- Message Box (Custom Alert) -->
+        <div id="message-box" class="fixed bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full shadow-lg bg-green-500 text-white font-semibold text-xs sm:text-sm transition-all duration-300 opacity-0 invisible z-50">
+            Password copied to clipboard!
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loadingScreen = document.getElementById('loading-screen');
+            const appContainer = document.getElementById('app-container');
+
+            // Set up scramble animation
+            const loaderText = document.getElementById('loader-text');
+            const spans = loaderText.querySelectorAll('span');
+            spans.forEach((span, index) => {
+                span.style.animationDelay = `${index * 0.05}s`;
+            });
+
+            // Hide loading screen after 0.8 seconds for faster experience
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                    appContainer.classList.remove('hidden');
+                }, 500);
+            }, 2500);
+
+            // DOM elements
+            const passwordDisplay = document.getElementById('password-display');
+            const lengthSlider = document.getElementById('length-slider');
+            const lengthValue = document.getElementById('length-value');
+            const generateBtn = document.getElementById('generate-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            const messageBox = document.getElementById('message-box');
+            const strengthBar = document.getElementById('strength-bar');
+
+            // Checkboxes
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            const uppercaseCheck = document.getElementById('uppercase-check');
+            const lowercaseCheck = document.getElementById('lowercase-check');
+            const numbersCheck = document.getElementById('numbers-check');
+            const symbolsCheck = document.getElementById('symbols-check');
+            const excludeSimilarCheck = document.getElementById('exclude-similar-check');
+            const excludeAmbiguousCheck = document.getElementById('exclude-ambiguous-check');
+            const requireEachCheck = document.getElementById('require-each-check');
+
+            // Character sets
+            const UPPERCASE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const LOWERCASE_CHARS = 'abcdefghijklmnopqrstuvwxyz';
+            const NUMBERS = '0123456789';
+            const SYMBOLS = '!@#$%^&*()-_=+[]{}|;:,.<>?';
+            const SIMILAR_CHARS = 'l1I0O';
+            const AMBIGUOUS_CHARS = '{}[]()/\'"`~,;.<>';
+
+            // Function to update the strength indicator
+            function updateStrengthIndicator(length) {
+                const percentage = ((length - 6) / 26) * 100; // 6-32 is a range of 26
+                strengthBar.style.width = `${percentage}%`;
+
+                if (length < 10) {
+                    strengthBar.style.backgroundColor = '#ef4444'; // Red
+                } else if (length < 16) {
+                    strengthBar.style.backgroundColor = '#eab308'; // Yellow
+                } else {
+                    strengthBar.style.backgroundColor = '#22c55e'; // Green
+                }
+            }
+
+            // Function to generate the password
+            function generatePassword() {
+                let charPool = '';
+                const requiredChars = [];
+                
+                // Add selected character types to the pool
+                if (uppercaseCheck.checked) {
+                    charPool += UPPERCASE_CHARS;
+                    if (requireEachCheck.checked) {
+                        requiredChars.push(UPPERCASE_CHARS.charAt(Math.floor(Math.random() * UPPERCASE_CHARS.length)));
+                    }
+                }
+                if (lowercaseCheck.checked) {
+                    charPool += LOWERCASE_CHARS;
+                    if (requireEachCheck.checked) {
+                        requiredChars.push(LOWERCASE_CHARS.charAt(Math.floor(Math.random() * LOWERCASE_CHARS.length)));
+                    }
+                }
+                if (numbersCheck.checked) {
+                    charPool += NUMBERS;
+                    if (requireEachCheck.checked) {
+                        requiredChars.push(NUMBERS.charAt(Math.floor(Math.random() * NUMBERS.length)));
+                    }
+                }
+                if (symbolsCheck.checked) {
+                    charPool += SYMBOLS;
+                    if (requireEachCheck.checked) {
+                        requiredChars.push(SYMBOLS.charAt(Math.floor(Math.random() * SYMBOLS.length)));
+                    }
+                }
+
+                if (charPool === '') {
+                    passwordDisplay.value = 'Please select at least one character type.';
+                    passwordDisplay.classList.remove('active');
+                    return;
+                }
+
+                let password = '';
+                const passwordLength = lengthSlider.value;
+                const remainingLength = passwordLength - requiredChars.length;
+
+                // Add required characters first
+                requiredChars.forEach(char => {
+                    password += char;
+                });
+
+                // Fill the rest with random characters from the pool
+                for (let i = 0; i < remainingLength; i++) {
+                    password += charPool.charAt(Math.floor(Math.random() * charPool.length));
+                }
+
+                // Shuffle the password to ensure randomness
+                password = password.split('').sort(() => 0.5 - Math.random()).join('');
+                passwordDisplay.value = password;
+                passwordDisplay.classList.add('active');
+
+                updateStrengthIndicator(passwordLength);
+            }
+
+            // Update length value on slider change and generate password
+            lengthSlider.addEventListener('input', () => {
+                lengthValue.textContent = lengthSlider.value;
+                generatePassword();
+            });
+
+            // Re-generate password when any checkbox state changes
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', generatePassword);
+            });
+
+            // Copy password to clipboard
+            function copyToClipboard() {
+                if (passwordDisplay.value && passwordDisplay.value !== 'Please select at least one character type.') {
+                    passwordDisplay.select();
+                    document.execCommand('copy');
+                    messageBox.classList.remove('invisible', 'opacity-0');
+                    messageBox.classList.add('visible', 'opacity-100');
+                    setTimeout(() => {
+                        messageBox.classList.remove('visible', 'opacity-100');
+                        messageBox.classList.add('invisible', 'opacity-0');
+                    }, 2000);
+                }
+            }
+
+            // Event listeners for buttons
+            generateBtn.addEventListener('click', generatePassword);
+            copyBtn.addEventListener('click', copyToClipboard);
+
+            // Generate initial password on load
+            generatePassword();
+        });
+    </script>
+</body>
+</html>
